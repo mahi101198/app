@@ -22,7 +22,14 @@ import ProfilePage from "@/pages/dashboard/ProfilePage";
 import SupportPage from "@/pages/dashboard/SupportPage";
 
 // Super Admin
+import SuperAdminLayout from "@/layouts/SuperAdminLayout";
 import SuperAdminDashboard from "@/pages/SuperAdminDashboard";
+import TenantsListPage from "@/pages/super-admin/TenantsListPage";
+import TenantDetailPage from "@/pages/super-admin/TenantDetailPage";
+import SubscriptionsListPage from "@/pages/super-admin/SubscriptionsListPage";
+import RevenuePage from "@/pages/super-admin/RevenuePage";
+import PlansPage from "@/pages/super-admin/PlansPage";
+import SettingsPage from "@/pages/super-admin/SettingsPage";
 
 function App() {
   return (
@@ -58,10 +65,18 @@ function App() {
             path="/super-admin"
             element={
               <ProtectedRoute requireSuperAdmin>
-                <SuperAdminDashboard />
+                <SuperAdminLayout />
               </ProtectedRoute>
             }
-          />
+          >
+            <Route index element={<SuperAdminDashboard />} />
+            <Route path="tenants" element={<TenantsListPage />} />
+            <Route path="tenants/:tenantId" element={<TenantDetailPage />} />
+            <Route path="subscriptions" element={<SubscriptionsListPage />} />
+            <Route path="revenue" element={<RevenuePage />} />
+            <Route path="plans" element={<PlansPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+          </Route>
         </Routes>
         <Toaster />
       </AuthProvider>

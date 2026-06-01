@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from models import UserCreate, UserLogin, TenantCreate, UserRole
 from database import auth_users_collection, tenants_collection
 from datetime import datetime, timezone
+from pydantic import BaseModel
 import uuid
 import firebase_admin
 from firebase_admin import auth as firebase_auth
@@ -10,20 +11,48 @@ import logging
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
+
+class RegisterRequest(BaseModel):
+    user_data: UserCreate
+    tenant_data: TenantCreate
+
+
+class TokenRequest(BaseModel):
+    token: str
+
+
 @router.post("/register")
-async def register_dairy_owner(user_data: UserCreate, tenant_data: TenantCreate):
+async def register_dairy_owner(payload: RegisterRequest):
     """Register a new dairy owner - called after payment success"""
+    user_data = payload.user_data
+    tenant_data = payload.tenant_data
+    firebase_user = None
     try:
-        # Create Firebase user
-        firebase_user = firebase_auth.create_user(
-            email=user_data.email,
-            password=user_data.password,
-            display_name=user_data.name
-        )
+        # Check if Firebase user already exists (e.g., from frontend createUserWithEmailAndPassword)
+        try:
+            firebase_user = firebase_auth.get_user_by_email(user_data.email)
+            uid = firebase_user.uid
+        except firebase_admin.auth.UserNotFoundError:
+            # Create Firebase user
+            firebase_user = firebase_auth.create_user(
+                email=user_data.email,
+                password=user_data.password,
+                display_name=user_data.name
+            )
+            uid = firebase_user.uid
         
-        uid = firebase_user.uid
         tenant_id = str(uuid.uuid4())
         current_time = datetime.now(timezone.utc).isoformat()
+        
+        # Check if already registered
+        existing = await auth_users_collection.find_one({"uid": uid})
+        if existing:
+            return {
+                "success": True,
+                "uid": uid,
+                "tenant_id": existing.get("tenant_id"),
+                "message": "User already registered"
+            }
         
         # Create tenant document
         tenant_doc = {
@@ -69,10 +98,10 @@ async def register_dairy_owner(user_data: UserCreate, tenant_data: TenantCreate)
         raise HTTPException(status_code=500, detail=f"Registration failed: {str(e)}")
 
 @router.post("/verify-token")
-async def verify_token(token: str):
+async def verify_token(payload: TokenRequest):
     """Verify Firebase token and return user details"""
     try:
-        decoded_token = firebase_auth.verify_id_token(token)
+        decoded_token = firebase_auth.verify_id_token(payload.token)
         uid = decoded_token['uid']
         
         # Get user from database
@@ -84,6 +113,8 @@ async def verify_token(token: str):
             "success": True,
             "user": user
         }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=401, detail=f"Invalid token: {str(e)}")
 

@@ -55,18 +55,18 @@ class TestPlans:
             assert "_id" not in p
 
 
-# ---------- Super Admin ----------
+# ---------- Super Admin (now auth-protected) ----------
 class TestSuperAdmin:
-    def test_stats(self, api_client, base_url):
-        r = api_client.get(f"{base_url}/api/super-admin/stats", timeout=15)
+    def test_stats(self, api_client, base_url, super_admin_headers):
+        r = api_client.get(f"{base_url}/api/super-admin/stats", timeout=15, headers=super_admin_headers)
         assert r.status_code == 200, r.text
         data = r.json()
         for key in ["total_tenants", "active_subscriptions", "revenue_this_month", "new_signups_this_week"]:
             assert key in data, f"Missing key: {key}"
             assert isinstance(data[key], (int, float))
 
-    def test_tenants_list(self, api_client, base_url):
-        r = api_client.get(f"{base_url}/api/super-admin/tenants", timeout=15)
+    def test_tenants_list(self, api_client, base_url, super_admin_headers):
+        r = api_client.get(f"{base_url}/api/super-admin/tenants", timeout=15, headers=super_admin_headers)
         assert r.status_code == 200, r.text
         data = r.json()
         assert "tenants" in data
@@ -75,25 +75,35 @@ class TestSuperAdmin:
         for t in data["tenants"]:
             assert "_id" not in t
 
-    def test_tenants_filter_with_search(self, api_client, base_url):
-        r = api_client.get(f"{base_url}/api/super-admin/tenants?search=nonexistent_xyz", timeout=15)
+    def test_tenants_filter_with_search(self, api_client, base_url, super_admin_headers):
+        r = api_client.get(
+            f"{base_url}/api/super-admin/tenants?search=nonexistent_xyz",
+            timeout=15, headers=super_admin_headers,
+        )
         assert r.status_code == 200
         assert r.json()["count"] == 0
 
-    def test_tenant_details_not_found(self, api_client, base_url):
-        r = api_client.get(f"{base_url}/api/super-admin/tenants/nonexistent_tenant_id", timeout=15)
+    def test_tenant_details_not_found(self, api_client, base_url, super_admin_headers):
+        r = api_client.get(
+            f"{base_url}/api/super-admin/tenants/nonexistent_tenant_id",
+            timeout=15, headers=super_admin_headers,
+        )
         assert r.status_code == 404
 
-    def test_subscriptions_list(self, api_client, base_url):
-        r = api_client.get(f"{base_url}/api/super-admin/subscriptions", timeout=15)
+    def test_subscriptions_list(self, api_client, base_url, super_admin_headers):
+        r = api_client.get(
+            f"{base_url}/api/super-admin/subscriptions", timeout=15, headers=super_admin_headers
+        )
         assert r.status_code == 200, r.text
         data = r.json()
         assert "subscriptions" in data
         assert "count" in data
         assert isinstance(data["subscriptions"], list)
 
-    def test_revenue_analytics(self, api_client, base_url):
-        r = api_client.get(f"{base_url}/api/super-admin/revenue", timeout=15)
+    def test_revenue_analytics(self, api_client, base_url, super_admin_headers):
+        r = api_client.get(
+            f"{base_url}/api/super-admin/revenue", timeout=15, headers=super_admin_headers
+        )
         assert r.status_code == 200, r.text
         data = r.json()
         assert "total_revenue" in data

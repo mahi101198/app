@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends, UploadFile, File
 from models import Tenant, TenantStatus
 from database import tenants_collection, auth_users_collection
+from auth_dependencies import get_current_user, require_dairy_admin
 from datetime import datetime, timezone
 import logging
 
@@ -8,7 +9,7 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 @router.get("/profile/{tenant_id}")
-async def get_tenant_profile(tenant_id: str):
+async def get_tenant_profile(tenant_id: str, user: dict = Depends(get_current_user)):
     """Get tenant profile details"""
     tenant = await tenants_collection.find_one({"tenant_id": tenant_id}, {"_id": 0})
     if not tenant:
@@ -16,7 +17,7 @@ async def get_tenant_profile(tenant_id: str):
     return tenant
 
 @router.put("/profile/{tenant_id}")
-async def update_tenant_profile(tenant_id: str, updates: dict):
+async def update_tenant_profile(tenant_id: str, updates: dict, user: dict = Depends(require_dairy_admin)):
     """Update tenant profile"""
     allowed_fields = ["dairy_name", "tagline", "address", "mobile", "email", "city", "state", "pin_code"]
     update_data = {k: v for k, v in updates.items() if k in allowed_fields}
@@ -35,7 +36,7 @@ async def update_tenant_profile(tenant_id: str, updates: dict):
     return {"success": True, "message": "Profile updated successfully"}
 
 @router.post("/profile/{tenant_id}/logo")
-async def upload_logo(tenant_id: str, logo_url: str):
+async def upload_logo(tenant_id: str, logo_url: str, user: dict = Depends(require_dairy_admin)):
     """Update tenant logo URL (after upload to Firebase Storage)"""
     result = await tenants_collection.update_one(
         {"tenant_id": tenant_id},
@@ -48,7 +49,7 @@ async def upload_logo(tenant_id: str, logo_url: str):
     return {"success": True, "logo_url": logo_url}
 
 @router.get("/stats/{tenant_id}")
-async def get_tenant_stats(tenant_id: str):
+async def get_tenant_stats(tenant_id: str, user: dict = Depends(get_current_user)):
     """Get basic stats for a tenant"""
     # Get collectors count
     collectors_count = await auth_users_collection.count_documents({

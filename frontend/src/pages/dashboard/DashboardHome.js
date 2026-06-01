@@ -2,9 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, Package, TrendingUp, Clock } from 'lucide-react';
-import axios from 'axios';
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+import apiClient from '@/lib/api';
 
 export default function DashboardHome() {
   const { userDetails } = useAuth();
@@ -14,19 +12,21 @@ export default function DashboardHome() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [userDetails]);
 
   const fetchData = async () => {
     try {
       if (!userDetails?.tenant_id) return;
 
-      // Fetch tenant stats
-      const statsRes = await axios.get(`${API}/tenants/stats/${userDetails.tenant_id}`);
+      const statsRes = await apiClient.get(`/tenants/stats/${userDetails.tenant_id}`);
       setStats(statsRes.data);
 
-      // Fetch subscription
-      const subRes = await axios.get(`${API}/subscriptions/current/${userDetails.tenant_id}`);
-      setSubscription(subRes.data);
+      try {
+        const subRes = await apiClient.get(`/subscriptions/current/${userDetails.tenant_id}`);
+        setSubscription(subRes.data);
+      } catch (e) {
+        // No subscription yet - that's OK
+      }
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {

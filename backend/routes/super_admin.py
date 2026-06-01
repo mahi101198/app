@@ -1,9 +1,10 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from models import SuperAdminStats, TenantStatus, SubscriptionStatus, Plan
 from database import (
     tenants_collection, subscriptions_collection, payments_collection,
     auth_users_collection, plans_collection, platform_settings_collection
 )
+from auth_dependencies import require_super_admin
 from datetime import datetime, timezone, timedelta
 import logging
 
@@ -11,7 +12,7 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 @router.get("/stats")
-async def get_super_admin_stats():
+async def get_super_admin_stats(_user: dict = Depends(require_super_admin)):
     """Get dashboard stats for super admin"""
     try:
         # Total tenants
@@ -58,7 +59,7 @@ async def get_super_admin_stats():
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/tenants")
-async def get_all_tenants(status: str = None, search: str = None):
+async def get_all_tenants(status: str = None, search: str = None, _user: dict = Depends(require_super_admin)):
     """Get all tenants with optional filters"""
     query = {}
     if status:
@@ -74,7 +75,7 @@ async def get_all_tenants(status: str = None, search: str = None):
     return {"tenants": tenants, "count": len(tenants)}
 
 @router.get("/tenants/{tenant_id}")
-async def get_tenant_details(tenant_id: str):
+async def get_tenant_details(tenant_id: str, _user: dict = Depends(require_super_admin)):
     """Get detailed information about a specific tenant"""
     tenant = await tenants_collection.find_one({"tenant_id": tenant_id}, {"_id": 0})
     if not tenant:
@@ -107,7 +108,7 @@ async def get_tenant_details(tenant_id: str):
     }
 
 @router.put("/tenants/{tenant_id}/status")
-async def update_tenant_status(tenant_id: str, status: TenantStatus):
+async def update_tenant_status(tenant_id: str, status: TenantStatus, _user: dict = Depends(require_super_admin)):
     """Activate or suspend a tenant"""
     result = await tenants_collection.update_one(
         {"tenant_id": tenant_id},
@@ -120,7 +121,7 @@ async def update_tenant_status(tenant_id: str, status: TenantStatus):
     return {"success": True, "message": f"Tenant status updated to {status}"}
 
 @router.get("/subscriptions")
-async def get_all_subscriptions(status: str = None):
+async def get_all_subscriptions(status: str = None, _user: dict = Depends(require_super_admin)):
     """Get all subscriptions with optional status filter"""
     query = {}
     if status:
@@ -130,7 +131,7 @@ async def get_all_subscriptions(status: str = None):
     return {"subscriptions": subscriptions, "count": len(subscriptions)}
 
 @router.get("/revenue")
-async def get_revenue_data():
+async def get_revenue_data(_user: dict = Depends(require_super_admin)):
     """Get revenue analytics"""
     # Total revenue
     total_revenue_pipeline = [
@@ -172,14 +173,14 @@ async def get_all_plans():
     return {"plans": plans}
 
 @router.post("/plans")
-async def create_plan(plan_data: Plan):
+async def create_plan(plan_data: Plan, _user: dict = Depends(require_super_admin)):
     """Create a new subscription plan"""
     plan_doc = plan_data.model_dump()
     await plans_collection.insert_one(plan_doc)
     return {"success": True, "plan": plan_doc}
 
 @router.put("/plans/{plan_id}")
-async def update_plan(plan_id: str, updates: dict):
+async def update_plan(plan_id: str, updates: dict, _user: dict = Depends(require_super_admin)):
     """Update a subscription plan"""
     result = await plans_collection.update_one(
         {"plan_id": plan_id},

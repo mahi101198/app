@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from models import CollectorCreate, Collector, UserRole
 from database import auth_users_collection, tenants_collection
+from auth_dependencies import require_dairy_admin, require_tenant_access
 from datetime import datetime, timezone
 import uuid
 import firebase_admin
@@ -18,7 +19,7 @@ resend.api_key = os.environ.get('RESEND_API_KEY', '')
 SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
 
 @router.post("/create")
-async def create_collector(collector_data: CollectorCreate, tenant_id: str):
+async def create_collector(collector_data: CollectorCreate, tenant_id: str, user: dict = Depends(require_dairy_admin)):
     """Create a new collector for a dairy"""
     try:
         # Generate temporary password
@@ -100,7 +101,7 @@ async def create_collector(collector_data: CollectorCreate, tenant_id: str):
         raise HTTPException(status_code=500, detail=f"Failed to create collector: {str(e)}")
 
 @router.get("/list/{tenant_id}")
-async def list_collectors(tenant_id: str):
+async def list_collectors(tenant_id: str, user: dict = Depends(require_dairy_admin)):
     """Get all collectors for a tenant"""
     collectors = await auth_users_collection.find(
         {"tenant_id": tenant_id, "role": UserRole.COLLECTOR},
@@ -110,7 +111,7 @@ async def list_collectors(tenant_id: str):
     return {"collectors": collectors, "count": len(collectors)}
 
 @router.put("/update/{uid}")
-async def update_collector(uid: str, updates: dict):
+async def update_collector(uid: str, updates: dict, user: dict = Depends(require_dairy_admin)):
     """Update collector details"""
     allowed_fields = ["name", "mobile", "is_active"]
     update_data = {k: v for k, v in updates.items() if k in allowed_fields}
@@ -129,7 +130,7 @@ async def update_collector(uid: str, updates: dict):
     return {"success": True, "message": "Collector updated successfully"}
 
 @router.delete("/delete/{uid}")
-async def delete_collector(uid: str):
+async def delete_collector(uid: str, user: dict = Depends(require_dairy_admin)):
     """Deactivate a collector"""
     result = await auth_users_collection.update_one(
         {"uid": uid, "role": UserRole.COLLECTOR},

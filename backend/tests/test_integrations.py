@@ -95,10 +95,15 @@ class TestFirebaseAuth:
         assert r1.status_code == 200, r1.text
         created_uids.append(r1.json()["uid"])
 
-        # Second register with same email should yield 400
+        # Second register with same email is now intentionally idempotent (returns 200
+        # with "User already registered"). This supports the front-end flow where
+        # Firebase user is created client-side, then backend register is called.
         r2 = api_client.post(f"{base_url}/api/auth/register", json=payload, timeout=30)
-        assert r2.status_code == 400, f"Expected 400 dup email, got {r2.status_code}: {r2.text}"
-        assert "exists" in r2.json().get("detail", "").lower()
+        assert r2.status_code == 200, f"Expected idempotent 200, got {r2.status_code}: {r2.text}"
+        body = r2.json()
+        assert body.get("success") is True
+        assert "already registered" in body.get("message", "").lower()
+        assert body.get("uid") == r1.json()["uid"]
 
     def test_get_user_not_found(self, api_client, base_url):
         r = api_client.get(f"{base_url}/api/auth/user/nonexistent_uid_xyz_{uuid.uuid4().hex[:6]}", timeout=15)
@@ -153,13 +158,13 @@ class TestRazorpayVerify:
 
 # ---------- Collectors: Firebase user creation + Resend email ----------
 class TestCollectors:
-    def test_create_collector_creates_firebase_user(self, api_client, base_url, firebase_admin_mod, created_uids):
+    def test_create_collector_creates_firebase_user(self, api_client, base_url, firebase_admin_mod, created_uids, dairy_admin_headers):
         unique = f"collector+{uuid.uuid4().hex[:8]}@example.com"
         tenant_id = "TEST_collector_tenant"
         payload = {"name": "TEST Collector", "email": unique, "mobile": "9999111122"}
         r = api_client.post(
             f"{base_url}/api/collectors/create?tenant_id={tenant_id}",
-            json=payload, timeout=45,
+            json=payload, timeout=45, headers=dairy_admin_headers,
         )
         assert r.status_code == 200, f"collector create failed: {r.status_code} {r.text}"
         data = r.json()
@@ -177,7 +182,7 @@ class TestCollectors:
         assert fb_user.display_name == "TEST Collector"
 
         # List collectors for tenant should include this one
-        l = api_client.get(f"{base_url}/api/collectors/list/{tenant_id}", timeout=15)
+        l = api_client.get(f"{base_url}/api/collectors/list/{tenant_id}", timeout=15, headers=dairy_admin_headers)
         assert l.status_code == 200, l.text
         listed = l.json()
         assert listed["count"] >= 1
@@ -186,19 +191,19 @@ class TestCollectors:
         for c in listed["collectors"]:
             assert "_id" not in c
 
-    def test_create_collector_duplicate_email_returns_400(self, api_client, base_url, created_uids):
+    def test_create_collector_duplicate_email_returns_400(self, api_client, base_url, created_uids, dairy_admin_headers):
         unique = f"collector+{uuid.uuid4().hex[:8]}@example.com"
         tenant_id = "TEST_collector_dup_tenant"
         payload = {"name": "Dup Collector", "email": unique, "mobile": "9999111133"}
         r1 = api_client.post(
             f"{base_url}/api/collectors/create?tenant_id={tenant_id}",
-            json=payload, timeout=45,
+            json=payload, timeout=45, headers=dairy_admin_headers,
         )
         assert r1.status_code == 200, r1.text
         created_uids.append(r1.json()["collector"]["uid"])
 
         r2 = api_client.post(
             f"{base_url}/api/collectors/create?tenant_id={tenant_id}",
-            json=payload, timeout=30,
+            json=payload, timeout=30, headers=dairy_admin_headers,
         )
         assert r2.status_code == 400, f"Expected 400 duplicate, got {r2.status_code}: {r2.text}"

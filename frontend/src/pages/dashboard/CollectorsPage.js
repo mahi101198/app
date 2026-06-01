@@ -9,9 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Plus, UserX, UserCheck } from 'lucide-react';
-import axios from 'axios';
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+import apiClient from '@/lib/api';
 
 export default function CollectorsPage() {
   const { userDetails } = useAuth();
@@ -31,7 +29,7 @@ export default function CollectorsPage() {
   const fetchCollectors = async () => {
     try {
       if (!userDetails?.tenant_id) return;
-      const response = await axios.get(`${API}/collectors/list/${userDetails.tenant_id}`);
+      const response = await apiClient.get(`/collectors/list/${userDetails.tenant_id}`);
       setCollectors(response.data.collectors);
     } catch (error) {
       console.error('Error fetching collectors:', error);
@@ -45,7 +43,7 @@ export default function CollectorsPage() {
     e.preventDefault();
     
     try {
-      await axios.post(`${API}/collectors/create?tenant_id=${userDetails.tenant_id}`, formData);
+      await apiClient.post(`/collectors/create?tenant_id=${userDetails.tenant_id}`, formData);
       toast.success('Collector created successfully! Credentials sent via email.');
       setDialogOpen(false);
       setFormData({ name: '', email: '', mobile: '' });
@@ -58,7 +56,7 @@ export default function CollectorsPage() {
 
   const toggleCollectorStatus = async (uid, currentStatus) => {
     try {
-      await axios.put(`${API}/collectors/update/${uid}`, {
+      await apiClient.put(`/collectors/update/${uid}`, {
         is_active: !currentStatus
       });
       toast.success(`Collector ${!currentStatus ? 'activated' : 'deactivated'} successfully`);
