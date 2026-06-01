@@ -1,0 +1,106 @@
+{
+  "project_name": "Shritech Digital",
+  "theme_and_archetype": {
+    "theme": "light",
+    "archetype": "Archetype 1 (Organic & Earthy)",
+    "mood": "Trustworthy, grounded, professional, accessible",
+    "rationale": "Dairy owners and platform owners need a clean, trustworthy, and organic feel that aligns with agriculture, but with the crisp performance of a modern SaaS."
+  },
+  "color_palette": {
+    "background": "#F8FAFC", 
+    "foreground": "#0F172A",
+    "primary": "#166534", 
+    "primary_foreground": "#FFFFFF",
+    "secondary": "#E2E8F0",
+    "secondary_foreground": "#0F172A",
+    "muted": "#F1F5F9",
+    "muted_foreground": "#64748B",
+    "accent": "#DCFCE7",
+    "accent_foreground": "#166534",
+    "border": "#E2E8F0",
+    "destructive": "#EF4444",
+    "destructive_foreground": "#FFFFFF",
+    "card": "#FFFFFF",
+    "card_foreground": "#0F172A",
+    "popover": "#FFFFFF",
+    "popover_foreground": "#0F172A"
+  },
+  "typography": {
+    "fonts": {
+      "headings": "Outfit, sans-serif",
+      "body": "Manrope, sans-serif"
+    },
+    "scale_rules": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tight font-bold",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight font-semibold",
+      "h3": "text-xl sm:text-2xl font-semibold",
+      "h4": "text-lg sm:text-xl font-medium",
+      "body": "text-base leading-relaxed text-muted-foreground",
+      "labels": "text-xs tracking-[0.2em] uppercase font-bold text-muted-foreground"
+    }
+  },
+  "layout_and_spacing": {
+    "spacing_scale": "Use generous spacing. Containers with borders must have internal padding like p-6 or p-8.",
+    "grid_system": "Bento Grid Protocol. Use grid-cols-1 md:grid-cols-3 lg:grid-cols-4 for Dashboard Control Room layout. Gap-4 to Gap-6.",
+    "alignment": "Mobile-first responsive. Optical alignment over geometrical alignment. Left-align dense content.",
+    "hero_overlay": "Max overlay bg-white/20 or gradient to transparent to preserve image details. Never fully blanket."
+  },
+  "surfaces_and_micro_themes": {
+    "headers": "Crystal Glassmorphism: backdrop-blur-xl bg-white/70, border-b border-white/40, soft ambient shadow.",
+    "dashboard_cards": "Flat background (bg-card), 1px subtle border (border-border), no shadow by default. Hover: -translate-y-1, shadow-lg, border color darkens.",
+    "marketing_sections": "Use overlapping elements and asymmetry. Avoid generic Bootstrap columns."
+  },
+  "motion_and_interactions": {
+    "hover_states": "Always explicitly set text color on hover. Lighter hue of active state color.",
+    "focus_states": "Higher contrast than default state (e.g., focus:ring-2 focus:ring-primary/50).",
+    "transitions": "Use specific properties: transition: transform 0.2s ease, opacity 0.2s ease."
+  },
+  "components_instructions": {
+    "general": "Use Shadcn components (.js variants) but customize them. Do not use plain HTML for dropdowns, date pickers.",
+    "forms": "Use Shadcn Input, Select, Form, Checkbox. Never native elements.",
+    "buttons": "Only use primary brand color for CTAs. Limit the use of primary color elsewhere.",
+    "testing": "All interactive and key informational elements MUST include a data-testid attribute (kebab-case, role-based)."
+  },
+  "images_and_media": {
+    "logo": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/d92a14ce-7d8d-4343-86a4-8f03db7253d4/images/898f70e2796cc36408c623cf28bf79c8ae6dd1a3d570da80d01967966caedbdc.png",
+      "description": "Minimalist abstract logo icon for Shritech Digital.",
+      "usage": "Main navigation bar, footer, auth pages."
+    },
+    "hero_illustration": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/d92a14ce-7d8d-4343-86a4-8f03db7253d4/images/3b402373ce0c867691eb9afacbe746269b8a8a56b1301d54485d12601f54c1b6.png",
+      "description": "Clean minimal 3D illustration of a modern dairy farm management concept.",
+      "usage": "Landing page hero section or auth page side panel."
+    },
+    "background_texture": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/d92a14ce-7d8d-4343-86a4-8f03db7253d4/images/eecf81e48c3933711ce6726c528ef799f00107d308db58b53f4ce80d51c24bca.png",
+      "description": "Subtle organic noise texture, very light sage green to white gradient.",
+      "usage": "Marketing page background sections, feature blocks."
+    },
+    "dairy_farm_images": [
+      {
+        "url": "https://images.unsplash.com/photo-1639417161156-9b6ded507a4c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2MzR8MHwxfHNlYXJjaHwyfHxkYWlyeSUyMGZhcm0lMjBtb3JuaW5nfGVufDB8fHx8MTc4MDMyMjcwN3ww&ixlib=rb-4.1.0&q=85",
+        "usage": "Features section background or about us."
+      },
+      {
+        "url": "https://images.pexels.com/photos/14433951/pexels-photo-14433951.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "usage": "Alternative feature image, testimonials background."
+      }
+    ],
+    "farmer_tech_image": {
+      "url": "https://images.pexels.com/photos/3783002/pexels-photo-3783002.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "usage": "Collector Management feature highlight on landing page."
+    }
+  },
+  "instructions_to_main_agent": [
+    "Create the app in /app/frontend.",
+    "Apply the font Outfit for headings and Manrope for body text in your CSS/Tailwind configuration.",
+    "Implement the landing page with the bento grid and generous spacing.",
+    "Ensure Dairy Owner Registration, Authentication, and Payment Integration UI pages exist.",
+    "Implement the Super Admin and Dairy Admin Dashboard layouts using the 'Control Room' grid layout.",
+    "Do not use generic Bootstrap columns. Use HTML/Tailwind creatively for the landing page.",
+    "Inject the media assets exactly where prescribed. Never use dummy placeholders.",
+    "Always use the `.js` or `.jsx` Shadcn components, not `.tsx` files.",
+    "Apply `data-testid` to EVERY interactive element (buttons, links, form inputs)."
+  ]
+}
