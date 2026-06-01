@@ -118,9 +118,14 @@ async def verify_token(payload: TokenRequest):
     except Exception as e:
         raise HTTPException(status_code=401, detail=f"Invalid token: {str(e)}")
 
+from auth_dependencies import get_current_user
+
 @router.get("/user/{uid}")
-async def get_user(uid: str):
-    """Get user details by UID"""
+async def get_user(uid: str, requester: dict = Depends(get_current_user)):
+    """Get user details by UID (own profile or super admin)"""
+    # Users can only see their own profile, unless super admin
+    if requester.get('uid') != uid and requester.get('role') != 'super_admin':
+        raise HTTPException(status_code=403, detail="Access denied")
     user = await auth_users_collection.find_one({"uid": uid}, {"_id": 0})
     if not user:
         raise HTTPException(status_code=404, detail="User not found")

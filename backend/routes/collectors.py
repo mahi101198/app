@@ -21,6 +21,9 @@ SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
 @router.post("/create")
 async def create_collector(collector_data: CollectorCreate, tenant_id: str, user: dict = Depends(require_dairy_admin)):
     """Create a new collector for a dairy"""
+    # Multi-tenant isolation
+    if user.get('role') != 'super_admin' and user.get('tenant_id') != tenant_id:
+        raise HTTPException(status_code=403, detail="Access denied to this tenant")
     try:
         # Generate temporary password
         temp_password = f"Dairy@{uuid.uuid4().hex[:8]}"
@@ -103,6 +106,10 @@ async def create_collector(collector_data: CollectorCreate, tenant_id: str, user
 @router.get("/list/{tenant_id}")
 async def list_collectors(tenant_id: str, user: dict = Depends(require_dairy_admin)):
     """Get all collectors for a tenant"""
+    # Multi-tenant isolation: dairy_admin can only access their own tenant
+    if user.get('role') != 'super_admin' and user.get('tenant_id') != tenant_id:
+        raise HTTPException(status_code=403, detail="Access denied to this tenant")
+    
     collectors = await auth_users_collection.find(
         {"tenant_id": tenant_id, "role": UserRole.COLLECTOR},
         {"_id": 0}

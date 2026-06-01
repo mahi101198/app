@@ -167,7 +167,7 @@ async def get_revenue_data(_user: dict = Depends(require_super_admin)):
     }
 
 @router.get("/plans")
-async def get_all_plans():
+async def get_all_plans(_user: dict = Depends(require_super_admin)):
     """Get all subscription plans"""
     plans = await plans_collection.find({}, {"_id": 0}).to_list(100)
     return {"plans": plans}

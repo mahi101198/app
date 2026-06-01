@@ -11,6 +11,10 @@ logger = logging.getLogger(__name__)
 @router.get("/profile/{tenant_id}")
 async def get_tenant_profile(tenant_id: str, user: dict = Depends(get_current_user)):
     """Get tenant profile details"""
+    # Multi-tenant isolation
+    if user.get('role') != 'super_admin' and user.get('tenant_id') != tenant_id:
+        raise HTTPException(status_code=403, detail="Access denied to this tenant")
+    
     tenant = await tenants_collection.find_one({"tenant_id": tenant_id}, {"_id": 0})
     if not tenant:
         raise HTTPException(status_code=404, detail="Tenant not found")
@@ -19,6 +23,9 @@ async def get_tenant_profile(tenant_id: str, user: dict = Depends(get_current_us
 @router.put("/profile/{tenant_id}")
 async def update_tenant_profile(tenant_id: str, updates: dict, user: dict = Depends(require_dairy_admin)):
     """Update tenant profile"""
+    # Multi-tenant isolation
+    if user.get('role') != 'super_admin' and user.get('tenant_id') != tenant_id:
+        raise HTTPException(status_code=403, detail="Access denied to this tenant")
     allowed_fields = ["dairy_name", "tagline", "address", "mobile", "email", "city", "state", "pin_code"]
     update_data = {k: v for k, v in updates.items() if k in allowed_fields}
     
@@ -51,6 +58,9 @@ async def upload_logo(tenant_id: str, logo_url: str, user: dict = Depends(requir
 @router.get("/stats/{tenant_id}")
 async def get_tenant_stats(tenant_id: str, user: dict = Depends(get_current_user)):
     """Get basic stats for a tenant"""
+    # Multi-tenant isolation
+    if user.get('role') != 'super_admin' and user.get('tenant_id') != tenant_id:
+        raise HTTPException(status_code=403, detail="Access denied to this tenant")
     # Get collectors count
     collectors_count = await auth_users_collection.count_documents({
         "tenant_id": tenant_id,
