@@ -48,7 +48,7 @@ async def create_collector(collector_data: CollectorCreate, tenant_id: str):
         await auth_users_collection.insert_one(collector_doc)
         
         # Get tenant details for email
-        tenant = await tenants_collection.find_one({"tenant_id": tenant_id}, {"_id": 0})
+        tenant = await tenants_collection.find_one({"tenant_id": tenant_id}, {"_id": 0}) or {}
         
         # Send email with credentials (async)
         try:
