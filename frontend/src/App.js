@@ -1,55 +1,71 @@
-import { useEffect } from "react";
+import React from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { Toaster } from "@/components/ui/sonner";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+// Public Pages
+import LandingPage from "@/pages/LandingPage";
+import SignupPage from "@/pages/SignupPage";
+import LoginPage from "@/pages/LoginPage";
+import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
+import PaymentSetupPage from "@/pages/PaymentSetupPage";
+import PaymentSuccessPage from "@/pages/PaymentSuccessPage";
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
+// Dashboard Layout & Pages
+import DashboardLayout from "@/layouts/DashboardLayout";
+import DashboardHome from "@/pages/dashboard/DashboardHome";
+import CollectorsPage from "@/pages/dashboard/CollectorsPage";
+import SubscriptionPage from "@/pages/dashboard/SubscriptionPage";
+import ProfilePage from "@/pages/dashboard/ProfilePage";
+import SupportPage from "@/pages/dashboard/SupportPage";
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
-  return (
-    <div>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+// Super Admin
+import SuperAdminDashboard from "@/pages/SuperAdminDashboard";
 
 function App() {
   return (
-    <div className="App">
-      <BrowserRouter>
+    <BrowserRouter>
+      <AuthProvider>
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
+          {/* Public Routes */}
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/payment/setup" element={<PaymentSetupPage />} />
+          <Route path="/payment/success" element={<PaymentSuccessPage />} />
+
+          {/* Protected Dairy Admin Routes */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<DashboardHome />} />
+            <Route path="collectors" element={<CollectorsPage />} />
+            <Route path="subscription" element={<SubscriptionPage />} />
+            <Route path="profile" element={<ProfilePage />} />
+            <Route path="support" element={<SupportPage />} />
           </Route>
+
+          {/* Protected Super Admin Routes */}
+          <Route
+            path="/super-admin"
+            element={
+              <ProtectedRoute requireSuperAdmin>
+                <SuperAdminDashboard />
+              </ProtectedRoute>
+            }
+          />
         </Routes>
-      </BrowserRouter>
-    </div>
+        <Toaster />
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 
