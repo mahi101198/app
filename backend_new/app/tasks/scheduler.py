@@ -69,16 +69,32 @@ async def daily_subscription_check():
             # If status has changed from what is in DB, we must update
             if new_status != current_status:
                 logger.info(f"Tenant {tenant_id}: Status changed from {current_status} to {new_status}")
-                
-                # 1. Update Tenant doc
-                await tenant_repo.update(tenant_id, {"subscription_status": new_status})
-                
+
+                # Derive tenant account status from subscription lifecycle:
+                # — active / expiring_soon / trial / trial_expiring → account is active
+                # — grace / locked / expired → account should be inactive
+                ACTIVE_SUB_STATES = {"active", "expiring_soon", "trial", "trial_expiring"}
+                tenant_account_status = "active" if new_status in ACTIVE_SUB_STATES else "inactive"
+
+                # 1. Update Tenant doc (subscription_status + account status)
+                await tenant_repo.update(
+                    tenant_id,
+                    {
+                        "subscription_status": new_status,
+                        "status": tenant_account_status,
+                    },
+                )
+
                 # 2. Update Subscription doc if we know the active one
                 if active_sub_id:
                     # Firestore patch
                     sub_ref = db.collection("subscriptions").document(active_sub_id)
                     await sub_ref.update({"status": new_status})
-                    
+
+                logger.info(
+                    f"Tenant {tenant_id}: tenant.status → {tenant_account_status}, "
+                    f"subscription_status → {new_status}"
+                )
                 updated_count += 1
 
         logger.info(f"daily_subscription_check finished. Updated {updated_count} tenants.")

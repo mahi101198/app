@@ -78,7 +78,7 @@ class AuthService:
             "city": "",
             "state": "",
             "pin_code": "",
-            "status": "active",
+            "status": "inactive",
             "onboarding_completed": False,
             "created_at": now,
             "owner_uid": uid,

@@ -301,6 +301,7 @@ class PaymentService:
             "active_subscription_id": sub_id,
             "active_plan_id": plan_id,
             "active_plan_name": plan_name,
+            "status": "active",               # tenant account is now live
             "subscription_status": "active",
             "subscription_end_date": new_end_iso,
             "subscription_amount": plan_price,
@@ -469,6 +470,15 @@ class PaymentService:
                         "total_days": 30,
                     }
                 )
+                # Also re-activate tenant account on successful auto-pay
+                await self.tenant_repo.update(
+                    tenant_id,
+                    {
+                        "status": "active",
+                        "subscription_status": "active",
+                        "subscription_end_date": new_end.isoformat(),
+                    }
+                )
                 logger.info("Auto-renewed tenant=%s sub until %s", tenant_id, new_end.date())
 
         elif event == "subscription.halted":
@@ -488,13 +498,16 @@ class PaymentService:
                         "payment_failure_at": dt.now(timezone.utc).isoformat(),
                     }
                 )
-                # Also update tenant's quick-status so middleware reflects grace
+                # Also update tenant account — mark inactive since payment failed
                 await self.tenant_repo.update(
                     tenant_id,
-                    {"subscription_status": "grace"},
+                    {
+                        "status": "inactive",
+                        "subscription_status": "grace",
+                    },
                 )
                 logger.warning(
-                    "Subscription HALTED (payment failed) for tenant=%s — status → grace",
+                    "Subscription HALTED (payment failed) for tenant=%s — status → grace, tenant → inactive",
                     tenant_id,
                 )
 
