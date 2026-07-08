@@ -14,7 +14,7 @@ from firebase_admin import auth, credentials, firestore as fs_admin
 
 # ── Config ────────────────────────────────────────────────────────────────────
 CRED_PATH = "/home/mahi/Desktop/DairyBook/project/app/backend_new/firebase-admin.json"
-EMAIL     = "varsha@shritech.digital"
+EMAIL     = "support@shritech.digital"
 PASSWORD  = "mahendrA@123"
 ROLE      = "super_admin"
 # ─────────────────────────────────────────────────────────────────────────────

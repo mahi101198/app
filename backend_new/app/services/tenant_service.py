@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException, status
 
 from app.repositories.collection_repository import CollectionRepository
+from app.repositories.audit_repository import AuditRepository
 from app.repositories.tenant_repository import TenantRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.tenant import TenantUpdateSchema
@@ -21,10 +22,12 @@ class TenantService:
         tenant_repo: TenantRepository,
         user_repo: UserRepository,
         collection_repo: CollectionRepository | None = None,
+        audit_repo: AuditRepository | None = None,
     ):
         self.tenant_repo = tenant_repo
         self.user_repo = user_repo
         self.collection_repo = collection_repo
+        self.audit_repo = audit_repo
 
     async def get_profile(self, tenant_id: str) -> dict:
         tenant = await self.tenant_repo.get(tenant_id)
@@ -34,25 +37,51 @@ class TenantService:
             )
         return tenant
 
-    async def update_profile(self, tenant_id: str, data: TenantUpdateSchema) -> dict:
+    async def update_profile(
+        self, tenant_id: str, data: TenantUpdateSchema, changed_by: str
+    ) -> dict:
         updates = data.model_dump(exclude_none=True)
         if not updates:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="No fields to update"
             )
+        existing = await self.tenant_repo.get(tenant_id)
         modified = await self.tenant_repo.update(tenant_id, updates)
         if modified == 0:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Tenant not found or no changes made",
             )
+        if self.audit_repo:
+            await self.audit_repo.log(
+                tenant_id=tenant_id,
+                table_name="tenant_profile",
+                record_id=tenant_id,
+                action_type="update",
+                changed_by=changed_by,
+                old_values=existing or {},
+                new_values={**(existing or {}), **updates},
+            )
         return {"success": True, "message": "Profile updated successfully"}
 
-    async def update_logo(self, tenant_id: str, logo_url: str) -> dict:
+    async def update_logo(
+        self, tenant_id: str, logo_url: str, changed_by: str
+    ) -> dict:
+        existing = await self.tenant_repo.get(tenant_id)
         modified = await self.tenant_repo.update(tenant_id, {"logo_url": logo_url})
         if modified == 0:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found"
+            )
+        if self.audit_repo:
+            await self.audit_repo.log(
+                tenant_id=tenant_id,
+                table_name="tenant_profile",
+                record_id=tenant_id,
+                action_type="update",
+                changed_by=changed_by,
+                old_values=existing or {},
+                new_values={**(existing or {}), "logo_url": logo_url},
             )
         return {"success": True, "logo_url": logo_url}
 

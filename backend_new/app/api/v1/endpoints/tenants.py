@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends
 from app.core.security import get_current_user, require_dairy_admin, tenant_guard
 from app.db.database import get_db
 from app.repositories.collection_repository import CollectionRepository
+from app.repositories.audit_repository import AuditRepository
 from app.repositories.tenant_repository import TenantRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.tenant import TenantUpdateSchema
@@ -17,7 +18,12 @@ router = APIRouter()
 
 
 def _get_service(db=Depends(get_db)) -> TenantService:
-    return TenantService(TenantRepository(db), UserRepository(db), CollectionRepository(db))
+    return TenantService(
+        TenantRepository(db),
+        UserRepository(db),
+        CollectionRepository(db),
+        AuditRepository(db),
+    )
 
 
 @router.get("/profile/{tenant_id}", summary="Get tenant profile")
@@ -39,7 +45,7 @@ async def update_profile(
     service: TenantService = Depends(_get_service),
 ):
     tenant_guard(tenant_id, user)
-    return await service.update_profile(tenant_id, data)
+    return await service.update_profile(tenant_id, data, user.get("uid", "admin"))
 
 
 @router.post("/profile/{tenant_id}/logo", summary="Update tenant logo URL")
@@ -50,7 +56,7 @@ async def update_logo(
     service: TenantService = Depends(_get_service),
 ):
     tenant_guard(tenant_id, user)
-    return await service.update_logo(tenant_id, logo_url)
+    return await service.update_logo(tenant_id, logo_url, user.get("uid", "admin"))
 
 
 @router.get("/stats/{tenant_id}", summary="Get tenant stats")

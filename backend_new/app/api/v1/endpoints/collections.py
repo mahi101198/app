@@ -13,6 +13,7 @@ from app.core.security import get_current_user, tenant_guard
 from app.db.database import get_db
 from app.repositories.collection_repository import CollectionRepository
 from app.repositories.activity_repository import ActivityRepository
+from app.repositories.audit_repository import AuditRepository
 from app.schemas.collection import CollectionUpsertSchema, CollectionReportSchema
 from app.services.collection_service import CollectionService
 
@@ -23,6 +24,7 @@ def _get_service(db=Depends(get_db)) -> CollectionService:
     return CollectionService(
         CollectionRepository(db),
         ActivityRepository(db),
+        AuditRepository(db),
     )
 
 
@@ -41,6 +43,7 @@ async def upsert_collection(
         session=data.session,
         litres=data.litres,
         customers_served=data.customers_served,
+        changed_by=user.get("uid", data.collector_uid),
     )
 
 

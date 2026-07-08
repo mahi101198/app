@@ -10,6 +10,7 @@ from fastapi import HTTPException, status
 
 from app.repositories.collection_repository import CollectionRepository
 from app.repositories.activity_repository import ActivityRepository
+from app.repositories.audit_repository import AuditRepository
 
 logger = logging.getLogger(__name__)
 
@@ -19,9 +20,11 @@ class CollectionService:
         self,
         collection_repo: CollectionRepository,
         activity_repo: ActivityRepository,
+        audit_repo: AuditRepository,
     ):
         self.collection_repo = collection_repo
         self.activity_repo = activity_repo
+        self.audit_repo = audit_repo
 
     async def upsert(
         self,
@@ -31,9 +34,22 @@ class CollectionService:
         session: str,
         litres: float,
         customers_served: int,
+        changed_by: str,
     ) -> dict:
+        existing = await self.collection_repo.get(
+            tenant_id, collector_uid, date, session
+        )
         result = await self.collection_repo.upsert(
             tenant_id, collector_uid, date, session, litres, customers_served
+        )
+        await self.audit_repo.log(
+            tenant_id=tenant_id,
+            table_name="collector_collections",
+            record_id=result["id"],
+            action_type="update" if existing else "create",
+            changed_by=changed_by,
+            old_values=existing,
+            new_values=result,
         )
         await self.activity_repo.log(
             tenant_id=tenant_id,

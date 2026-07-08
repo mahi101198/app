@@ -11,6 +11,8 @@ env/
 # Env
 .env
 *.env
+.env*
+.env.*
 
 # Firebase credentials
 firebase-admin.json

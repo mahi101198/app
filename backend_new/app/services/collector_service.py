@@ -19,6 +19,7 @@ from app.core.config import settings
 from app.models.enums import UserRole
 from app.repositories.tenant_repository import TenantRepository
 from app.repositories.user_repository import UserRepository
+from app.repositories.audit_repository import AuditRepository
 from app.schemas.collector import CollectorCreateSchema, CollectorUpdateSchema
 
 logger = logging.getLogger(__name__)
@@ -27,12 +28,18 @@ resend.api_key = settings.RESEND_API_KEY
 
 
 class CollectorService:
-    def __init__(self, user_repo: UserRepository, tenant_repo: TenantRepository):
+    def __init__(
+        self,
+        user_repo: UserRepository,
+        tenant_repo: TenantRepository,
+        audit_repo: AuditRepository,
+    ):
         self.user_repo = user_repo
         self.tenant_repo = tenant_repo
+        self.audit_repo = audit_repo
 
     async def create_collector(
-        self, tenant_id: str, data: CollectorCreateSchema
+        self, tenant_id: str, data: CollectorCreateSchema, changed_by: str
     ) -> dict:
         """
         1. Generate temp password
@@ -73,6 +80,14 @@ class CollectorService:
             "created_at": now,
         }
         await self.user_repo.create(collector_doc)
+        await self.audit_repo.log(
+            tenant_id=tenant_id,
+            table_name="collectors",
+            record_id=uid,
+            action_type="create",
+            changed_by=changed_by,
+            new_values=collector_doc,
+        )
 
         # Send welcome email — fire and forget (non-blocking)
         tenant = await self.tenant_repo.get(tenant_id) or {}
@@ -92,8 +107,16 @@ class CollectorService:
             "message": "Collector created successfully. Credentials sent via email.",
         }
 
-    async def toggle_collector(self, uid: str, is_active: bool) -> dict:
+    async def toggle_collector(
+        self, uid: str, is_active: bool, changed_by: str
+    ) -> dict:
         """Activate or deactivate a collector in both Firebase and MongoDB."""
+        existing = await self.user_repo.get_by_uid(uid)
+        if not existing:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Collector not found",
+            )
         try:
             firebase_auth.update_user(uid, disabled=not is_active)
         except Exception as exc:
@@ -109,12 +132,29 @@ class CollectorService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Collector not found",
             )
+        await self.audit_repo.log(
+            tenant_id=existing.get("tenant_id", ""),
+            table_name="collectors",
+            record_id=uid,
+            action_type="update",
+            changed_by=changed_by,
+            old_values=existing,
+            new_values={**existing, "is_active": is_active},
+        )
 
         action = "activated" if is_active else "deactivated"
         return {"success": True, "message": f"Collector {action} successfully"}
 
-    async def update_collector(self, uid: str, data: CollectorUpdateSchema) -> dict:
+    async def update_collector(
+        self, uid: str, data: CollectorUpdateSchema, changed_by: str
+    ) -> dict:
         """Update allowed collector fields."""
+        existing = await self.user_repo.get_by_uid(uid)
+        if not existing:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Collector not found",
+            )
         updates = data.model_dump(exclude_none=True)
         if not updates:
             raise HTTPException(
@@ -127,9 +167,18 @@ class CollectorService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Collector not found",
             )
+        await self.audit_repo.log(
+            tenant_id=existing.get("tenant_id", ""),
+            table_name="collectors",
+            record_id=uid,
+            action_type="update",
+            changed_by=changed_by,
+            old_values=existing,
+            new_values={**existing, **updates},
+        )
         return {"success": True, "message": "Collector updated successfully"}
 
-    async def reset_password(self, uid: str) -> dict:
+    async def reset_password(self, uid: str, changed_by: str) -> dict:
         """Reset a collector's password."""
         user = await self.user_repo.get_by_uid(uid)
         if not user:
@@ -152,6 +201,15 @@ class CollectorService:
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=f"Firebase password update failed: {exc}",
             )
+        await self.audit_repo.log(
+            tenant_id=user.get("tenant_id", ""),
+            table_name="collectors",
+            record_id=uid,
+            action_type="update",
+            changed_by=changed_by,
+            old_values={"password_reset": False},
+            new_values={"password_reset": True},
+        )
             
         return {
             "success": True, 
@@ -163,7 +221,7 @@ class CollectorService:
         collectors = await self.user_repo.list_collectors_for_tenant(tenant_id)
         return {"collectors": collectors, "count": len(collectors)}
 
-    async def delete_collector(self, uid: str) -> dict:
+    async def delete_collector(self, uid: str, changed_by: str) -> dict:
         """Delete a collector from Firebase Auth and Firestore."""
         user = await self.user_repo.get_by_uid(uid)
         if not user:
@@ -176,6 +234,14 @@ class CollectorService:
         except Exception as exc:
             logger.warning("Firebase Auth delete failed for uid=%s: %s", uid, exc)
         await self.user_repo.col.document(uid).delete()
+        await self.audit_repo.log(
+            tenant_id=user.get("tenant_id", ""),
+            table_name="collectors",
+            record_id=uid,
+            action_type="delete",
+            changed_by=changed_by,
+            old_values=user,
+        )
         return {"success": True, "message": "Collector deleted successfully"}
 
     # ── Internal helpers ──────────────────────────────────────────────────────
